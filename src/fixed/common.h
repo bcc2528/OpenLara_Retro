@@ -44,6 +44,18 @@
 
     #define _CRT_SECURE_NO_WARNINGS
     #include <windows.h>
+#elif defined(__WIN16__)
+    #define USE_DIV_TABLE
+
+    #define MODE4
+    #define FRAME_WIDTH  240
+    #define FRAME_HEIGHT 160
+
+    #define USE_FMT     (LVL_FMT_PKD)
+
+    #define _CRT_SECURE_NO_WARNINGS
+    #include <stdlib.h>
+    #include <stdint.h>
 #elif defined(__GBA_WIN__)
     #define USE_DIV_TABLE
 
@@ -378,6 +390,8 @@ X_INLINE int32 abs(int32 x) {
     extern uint16 fb[FRAME_WIDTH * FRAME_HEIGHT];
 #elif defined(__TOWNS__)
     extern uint16 fb[FRAME_WIDTH * FRAME_HEIGHT];
+#elif defined(__WIN16__)
+    extern uint16 fb[FRAME_WIDTH * FRAME_HEIGHT];
 #endif
 
 #define STATIC_MESH_FLAG_NO_COLLISION   1
@@ -453,8 +467,16 @@ extern uint8* vramPtr;
     #define SND_MIN          -128
     #define SND_MAX          127
 #elif defined(__TOWNS__)
-    #define SND_SAMPLES      1024
+    #define SND_SAMPLES      4080
     #define SND_OUTPUT_FREQ  10507
+    #define SND_SAMPLE_FREQ  22050
+    #define SND_ENCODE(x)    ((x) + 128)
+    #define SND_DECODE(x)    ((x) - 128)
+    #define SND_MIN          -128
+    #define SND_MAX          127
+#elif defined(__WIN16__)
+    #define SND_SAMPLES      1024
+    #define SND_OUTPUT_FREQ  11025
     #define SND_SAMPLE_FREQ  22050
     #define SND_ENCODE(x)    ((x) + 128)
     #define SND_DECODE(x)    ((x) - 128)
@@ -2844,7 +2866,7 @@ void matrixFrame_c(const void* pos, const void* angles);
 void matrixFrameLerp(const void* pos, const void* anglesA, const void* anglesB, int32 delta, int32 rate);
 void matrixSetView(const vec3i &pos, int32 angleX, int32 angleY);
 
-#if defined(__GBA__) || defined(__GBA_WIN__) || defined(__TOWNS__)
+#if defined(__GBA__) || defined(__GBA_WIN__) || defined(__TOWNS__) || defined(__WIN16__)
 #define renderInit()
 #define renderFree()
 #define renderSwap()

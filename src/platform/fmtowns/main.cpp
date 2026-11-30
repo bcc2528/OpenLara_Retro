@@ -12,6 +12,9 @@ const void* levelData;
 char	egb_work[1536];
 char	snd_work[16384];
 
+uint8 *soundBuffer;
+int32 snd_pos;
+
 //LARGE_INTEGER g_timer;
 //LARGE_INTEGER g_current;
 
@@ -19,6 +22,25 @@ void Timer_Counter(void)
 {
 	frameIndex++;
 	fpsCounter++;
+
+	char str_buf[8];
+	SND_status(71 , 0, str_buf);
+	if((*(unsigned int *)&str_buf[0]) >= (unsigned int)soundBuffer + 32 + SND_SAMPLES)
+	{
+		if(snd_pos == 0)
+		{
+			sndFill(soundBuffer + 32);
+			snd_pos = 1;
+		}
+	}
+	else
+	{
+		if(snd_pos == 1)
+		{
+			sndFill(soundBuffer + SND_SAMPLES + 32);
+			snd_pos = 0;
+		}
+	}
 }
 
 uint8 rgb_table[32] =
@@ -107,46 +129,6 @@ bool osLoadGame()
 
 void osJoyVibrate(int32 index, int32 L, int32 R) {}
 
-uint8 *soundBuffer;
-
-int32 snd_pos;
-int32 snd_count;
-int32 snd_sync;
-
-void soundFill()
-{
-	int32 limit;
-	limit = 9;
-
-	if (snd_sync >= 34)
-	{
-		limit = 8;
-	}
-
-	if(snd_count >= limit)
-	{
-		sndFill(soundBuffer + ((snd_pos) + 32));
-		snd_pos += SND_SAMPLES;
-		if(snd_pos >= (SND_SAMPLES * 8))
-		{
-			snd_pos = 0;
-		}
-		if(limit == 8)
-		{
-			snd_sync = 0;
-		}
-		else
-		{
-			snd_sync++;
-		}
-		snd_count = 0;
-	}
-	else
-	{
-		snd_count++;
-	}
-}
-
 void soundInit()
 {
 	sndInit();
@@ -157,34 +139,27 @@ void soundInit()
 	SND_fm_timer_b_set(255, 140); // (256 - 140 = 116) * 12 * 192 = 33.408ms
 	SND_fm_timer_b_start();
 
-	soundBuffer = (uint8 *)malloc(32 + (SND_SAMPLES * 8));
-	memset(soundBuffer + 32, 0x80, (SND_SAMPLES * 8));
+	soundBuffer = (uint8 *)malloc((SND_SAMPLES * 2) + 32);
+	memset(soundBuffer, 0x80, (SND_SAMPLES * 2) + 32);
 	// PCM Data Header
 	*(uint32 *)&soundBuffer[0] = 0; // Sound name
 	*(uint32 *)&soundBuffer[4] = 0; // Sound name
 	*(uint32 *)&soundBuffer[8] = 0x80386; // Sound ID
-	*(uint32 *)&soundBuffer[12] = (SND_SAMPLES * 8); // Data length
+	*(uint32 *)&soundBuffer[12] = (SND_SAMPLES * 2); // Data length
 	*(uint32 *)&soundBuffer[16] = 0; // Loop start address
-	*(uint32 *)&soundBuffer[20] = (SND_SAMPLES * 8); // Loop length
+	*(uint32 *)&soundBuffer[20] = (SND_SAMPLES * 2); // Loop length
 	*(uint16 *)&soundBuffer[24] = 0x409; // Frequency 10507.3Hz
 	*(uint16 *)&soundBuffer[26] = 0; // Frequency correction
 	soundBuffer[28] = 0x3c; // Scale
 	soundBuffer[29] = 0x0; // Reserve1
 	*(uint16 *)&soundBuffer[30] = 0; // Reserve2
 
-	snd_pos = (SND_SAMPLES * 1);
-	snd_count = 9;
-	snd_sync = 0;
+	snd_pos = 0;
 
 	SND_elevol_mute(0x01);
 	SND_pcm_mode_set(1);
 	SND_pan_set(71, 64);
 	SND_pcm_play(71, 0x3c, 127, (char *)soundBuffer);
-
-	SND_fm_timer_a_set(0, 0);
-	SND_int_timer_a_set(soundFill);
-	SND_fm_timer_a_set(255, 483); // (1024 - 483 = 541) * 12 * 12 / 8000(KHz) = 9.738 ms
-	SND_fm_timer_a_start();
 }
 
 void blit()

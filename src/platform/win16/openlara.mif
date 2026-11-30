@@ -1,0 +1,5 @@
+name = openlara
+LNK = $(name).lnk
+OBJS = common.obj main.obj render.obj sound.obj
+resources = ../openlara.ico
+lnk_dependencies = makefile ../openlara.mif ../master.mif
